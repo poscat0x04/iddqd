@@ -122,6 +122,13 @@ impl<T, A: Allocator> ItemSet<T, A> {
         self.items.values_mut()
     }
 
+    pub(crate) fn retain<F>(&mut self, mut f: F)
+    where
+        F: FnMut(usize, &mut T) -> bool,
+    {
+        self.items.retain(|index, value| f(*index, value));
+    }
+
     #[inline]
     pub(crate) fn into_values(
         self,

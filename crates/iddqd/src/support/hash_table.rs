@@ -152,3 +152,12 @@ impl<S: Clone + BuildHasher, A: Allocator> MapHashTable<S, A> {
         self.items.find_entry(hash, |index| lookup(*index).borrow() == key)
     }
 }
+
+impl<S, A: Allocator> MapHashTable<S, A> {
+    pub(crate) fn retain_indices<F>(&mut self, mut f: F)
+    where
+        F: FnMut(usize) -> bool,
+    {
+        self.items.retain(|index| f(*index));
+    }
+}

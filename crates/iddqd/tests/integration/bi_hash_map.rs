@@ -156,6 +156,51 @@ fn test_insert_unique() {
 }
 
 #[test]
+fn test_retain_filters_items() {
+    let mut map = BiHashMap::<TestItem, HashBuilder, Alloc>::make_new();
+
+    let items = [
+        TestItem::new(1, 'a', "x", "v1"),
+        TestItem::new(2, 'b', "y", "v2"),
+        TestItem::new(3, 'c', "z", "v3"),
+        TestItem::new(4, 'd', "w", "v4"),
+    ];
+
+    for item in items.into_iter() {
+        map.insert_unique(item).unwrap();
+    }
+
+    map.retain(|mut item| {
+        item.value.push('!');
+        item.key1 % 2 == 0
+    });
+
+    assert_eq!(map.len(), 2);
+    assert!(map.get1(&TestKey1::new(&1)).is_none());
+    assert!(map.get1(&TestKey1::new(&3)).is_none());
+
+    let item2 = map.get1(&TestKey1::new(&2)).unwrap();
+    assert_eq!(item2.value, "v2!");
+    let item4 = map.get1(&TestKey1::new(&4)).unwrap();
+    assert_eq!(item4.value, "v4!");
+
+    map.insert_unique(TestItem::new(1, 'a', "x", "v1!")).unwrap();
+    assert_eq!(map.get1(&TestKey1::new(&1)).unwrap().value, "v1!");
+}
+
+#[test]
+#[should_panic(expected = "key1 changed during RefMut borrow")]
+fn retain_panics_if_key1_changes() {
+    let mut map = BiHashMap::<TestItem, HashBuilder, Alloc>::make_new();
+    map.insert_unique(TestItem::new(1, 'a', "k", "v")).unwrap();
+
+    map.retain(|mut item| {
+        item.key1 = 2;
+        true
+    });
+}
+
+#[test]
 fn test_extend() {
     let mut map = BiHashMap::<TestItem, HashBuilder, Alloc>::make_new();
     let items = vec![

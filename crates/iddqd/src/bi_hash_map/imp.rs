@@ -1855,6 +1855,25 @@ impl<T: BiHashItem, S: Clone + BuildHasher, A: Allocator> BiHashMap<T, S, A> {
             }
         }
     }
+
+    pub fn retain<F>(&mut self, mut f: F)
+    where
+        F: FnMut(RefMut<'_, T, S>) -> bool,
+    {
+        self.items.retain(|_, item| {
+            let hashes =
+                self.tables.make_hashes::<T>(&item.key1(), &item.key2());
+            f(RefMut::new(hashes, item))
+        });
+
+        let items = &self.items;
+        self.tables
+            .k1_to_item
+            .retain_indices(|index| items.get(index).is_some());
+        self.tables
+            .k2_to_item
+            .retain_indices(|index| items.get(index).is_some());
+    }
 }
 
 impl<'a, T, S, A> fmt::Debug for BiHashMap<T, S, A>
